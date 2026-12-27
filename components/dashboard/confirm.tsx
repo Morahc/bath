@@ -14,18 +14,22 @@ import { Button } from "@/components/ui/button";
 interface ConfirmDialogProps {
   title: string;
   description: string;
+  // Names the action, e.g. "Delete product", rather than a generic "Continue".
+  confirmLabel: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   handleConfirm: () => void;
   isLoading?: boolean;
 }
 
+// Used for deletions, which can't be undone.
 export function Confirm(props: ConfirmDialogProps) {
   const {
     isLoading = false,
     handleConfirm,
     title,
     description,
+    confirmLabel,
     ...actions
   } = props;
 
@@ -38,8 +42,8 @@ export function Confirm(props: ConfirmDialogProps) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
-          <Button variant="destructive" onClick={handleConfirm} disabled={ isLoading}>
-            Continue
+          <Button variant="destructive" onClick={handleConfirm} disabled={isLoading}>
+            {isLoading ? "Deleting…" : confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

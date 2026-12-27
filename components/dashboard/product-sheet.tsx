@@ -15,7 +15,7 @@ export function ProductSheet({ open, setOpen, currentRow }: Props) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="bg-white">
         <SheetHeader>
-          <SheetTitle>{!currentRow ? "Create product" : "Update product"}</SheetTitle>
+          <SheetTitle>{!currentRow ? "Add product" : "Edit product"}</SheetTitle>
         </SheetHeader>
         <div className="p-4 overflow-auto">
           <ProductForm />

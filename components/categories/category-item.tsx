@@ -1,37 +1,46 @@
 "use client";
 
 import Image from "next/image";
+import { ArrowUpRight, Ellipsis, SquarePen, Trash } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Category } from "@/types";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuShortcut,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useCategory } from "@/context/category-context";
-import { Ellipsis, SquarePen, Trash } from "lucide-react";
+import { imageUrl } from "@/lib/site";
+import { Category } from "@/types";
 
-type Props = Category;
+type Props = {
+  category: Category;
+  count: number;
+};
 
-export default function CategoryItem(props: Props) {
+export default function CategoryItem({ category, count }: Props) {
   return (
-    <div className="group cursor-pointer md:space-y-4">
-      <div className="relative overflow-hidden rounded-sm bg-secondary aspect-4/3">
+    <div className="overflow-hidden rounded-sm border border-stone bg-white">
+      {/* Square, like the stored photo, so nothing is cropped. */}
+      <div className="relative aspect-square bg-muted">
         <Image
-          src={process.env.NEXT_PUBLIC_SUPABASE_IMAGE_URL + props.image}
-          alt={props.label}
+          src={imageUrl(category.image)}
+          alt=""
           fill
-          loading="eager"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
+          sizes="(max-width: 1024px) 50vw, 300px"
+          className="object-cover"
         />
       </div>
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-sm text-foreground">{props.label}</h3>
-        <CategoryAction category={props} />
+      <div className="flex items-center justify-between gap-2 py-3 pr-2 pl-4">
+        <div className="min-w-0">
+          <h2 className="truncate font-medium text-ink">{category.label}</h2>
+          <p className="text-xs tabular-nums text-ink-soft">
+            {count} {count === 1 ? "product" : "products"}
+          </p>
+        </div>
+        <CategoryAction category={category} count={count} />
       </div>
     </div>
   );
@@ -39,42 +48,54 @@ export default function CategoryItem(props: Props) {
 
 type CategoryActionProps = {
   category: Category;
+  count: number;
 };
 
-function CategoryAction({ category }: CategoryActionProps) {
+function CategoryAction({ category, count }: CategoryActionProps) {
   const { setCurrentRow, setOpen } = useCategory();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="data-[state=open]:bg-muted">
-          <Ellipsis size={14} />
-          <span className="sr-only">Open menu</span>
+        <Button variant="ghost" size="icon-sm" className="shrink-0 data-[state=open]:bg-muted">
+          <Ellipsis className="size-4" />
+          <span className="sr-only">Actions for {category.label}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="space-y-2" align="end">
+      <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuItem
           onClick={() => {
             setCurrentRow(category);
             setOpen("update");
           }}
         >
+          <SquarePen />
           Edit
-          <DropdownMenuShortcut>
-            <SquarePen className="size-3 md:size-4" />
-          </DropdownMenuShortcut>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={`/products?category=${category.value}`} target="_blank" rel="noopener noreferrer">
+            <ArrowUpRight />
+            View on site
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {/* The server refuses too; this explains why before anyone tries. */}
         <DropdownMenuItem
+          variant="destructive"
+          disabled={count > 0}
           onClick={() => {
             setCurrentRow(category);
             setOpen("delete");
           }}
         >
+          <Trash />
           Delete
-          <DropdownMenuShortcut>
-            <Trash className="size-3 md:size-4" />
-          </DropdownMenuShortcut>
         </DropdownMenuItem>
+        {count > 0 && (
+          <p className="px-2 pb-1.5 text-xs text-muted-foreground">
+            Move its {count} {count === 1 ? "product" : "products"} first
+          </p>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

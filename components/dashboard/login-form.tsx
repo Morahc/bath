@@ -1,25 +1,19 @@
 "use client";
 
 import { Controller, useForm } from "react-hook-form";
+import { useTransition } from "react";
 
 import { login } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useTransition } from "react";
-import { Card, CardContent } from "../ui/card";
 
 type LoginInput = {
   email: string;
   password: string;
 };
+
+const fieldClass = "h-11 bg-white md:text-sm";
 
 export default function LoginForm() {
   const form = useForm<LoginInput>({
@@ -30,91 +24,79 @@ export default function LoginForm() {
   });
   const [isPending, startTransition] = useTransition();
 
-  async function onSubmit(data: LoginInput) {
+  function onSubmit(data: LoginInput) {
     startTransition(async () => {
       try {
         await login(data);
       } catch {
+        // Deliberately the same message whether the email or the password is wrong.
         form.setError("root", {
           type: "manual",
-          message: "Error Logging in",
+          message: "Couldn't sign in. Check your email and password and try again.",
         });
       }
     });
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="w-full max-w-md mx-auto">
-      <Card>
-        <CardContent>
-          <FieldGroup>
-            <FieldSet>
-              <FieldLegend className="text-2xl! mb-6 tracking-wider font-semibold">
-                Login to Dashboard
-              </FieldLegend>
-
-              <FieldGroup>
-                <Controller
-                  name="email"
-                  control={form.control}
-                  rules={{
-                    required: "Email is required",
-                    pattern: {
-                      value: /^\S+@\S+$/i,
-                      message: "Invalid email address",
-                    },
-                  }}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="email">Email Address</FieldLabel>
-                      <Input
-                        {...field}
-                        id="email"
-                        aria-invalid={fieldState.invalid}
-                        autoComplete="email"
-                      />
-                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                    </Field>
-                  )}
-                />
-
-                <Controller
-                  name="password"
-                  rules={{
-                    required: "Password is required",
-                    min: {
-                      value: 8,
-                      message: "Must be 8 characters or more",
-                    },
-                  }}
-                  control={form.control}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="password">Password</FieldLabel>
-                      <Input
-                        {...field}
-                        id="password"
-                        aria-invalid={fieldState.invalid}
-                        autoComplete="on"
-                      />
-                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                    </Field>
-                  )}
-                />
-              </FieldGroup>
-            </FieldSet>
-
-            <Field orientation="horizontal" className="justify-end">
-              <Button disabled={isPending} type="submit">
-                Login
-              </Button>
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mt-8">
+      <FieldGroup>
+        <Controller
+          name="email"
+          control={form.control}
+          rules={{
+            required: "Enter your email address",
+            pattern: {
+              value: /^\S+@\S+$/i,
+              message: "Enter a valid email address",
+            },
+          }}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="email">Email address</FieldLabel>
+              <Input
+                {...field}
+                id="email"
+                type="email"
+                autoComplete="username"
+                aria-invalid={fieldState.invalid}
+                className={fieldClass}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
-            {form.formState.errors.root && (
-              <div className="text-red-500 text-sm">{form.formState.errors.root.message}</div>
-            )}
-          </FieldGroup>
-        </CardContent>
-      </Card>
+          )}
+        />
+
+        <Controller
+          name="password"
+          control={form.control}
+          rules={{ required: "Enter your password" }}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input
+                {...field}
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                aria-invalid={fieldState.invalid}
+                className={fieldClass}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        {form.formState.errors.root && (
+          <p role="alert" className="text-sm text-destructive">
+            {form.formState.errors.root.message}
+          </p>
+        )}
+
+        <Button type="submit" size="xl" disabled={isPending} className="w-full">
+          {isPending ? "Signing in…" : "Sign in"}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

@@ -18,8 +18,15 @@ export default function CategoryDialogs() {
   const handleDelete = (id: number) => {
     startTransition(async () => {
       try {
-        await deleteCategory(id);
+        const result = await deleteCategory(id);
 
+        if (result?.error) {
+          toast.error(result.error);
+          setOpen(null);
+          return;
+        }
+
+        toast.success("Category deleted");
         setOpen(null);
         router.refresh();
       } catch {
@@ -33,8 +40,9 @@ export default function CategoryDialogs() {
       {currentRow && (
         <>
           <Confirm
-            title="Delete this category"
-            description="This action cannot be undone. This will permanently delete item and remove your data from our servers."
+            title={`Delete “${currentRow.label}”?`}
+            description="This removes the category and its photo from the website. This can't be undone."
+            confirmLabel="Delete category"
             isLoading={isPending}
             open={open === "delete"}
             onOpenChange={() => setOpen("delete")}
