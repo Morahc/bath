@@ -1,76 +1,76 @@
 "use client";
 
-import { ArrowRight, Clock, Mail, Phone } from "lucide-react";
 import Link from "next/link";
+import { ArrowUpRight, Phone } from "lucide-react";
 
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import WhatsAppIcon from "@/components/whatsapp-icon";
+import { navLinks, phoneHref, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "../ui/button";
+import { chatLink } from "@/lib/whatsapp";
 
 type Props = {
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
-const contactItems = [
-  {
-    label: "Phone",
-    value: "+234 817 4467 822",
-    icon: Phone,
-  },
-  {
-    label: "Email",
-    value: "contact@aura.com",
-    icon: Mail,
-  },
-  {
-    label: "Whatsapp",
-    value: "contact@aura.com",
-    icon: Clock,
-  },
-];
-
 export function MobileMenu({ open, setOpen }: Props) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent side="top">
-        <SheetHeader>
-          <SheetTitle className="text-xl font-medium">Classic Luxury Bathrooms</SheetTitle>
+      <SheetContent side="top" className="gap-0 bg-porcelain">
+        <SheetHeader className="px-5 pt-5 pb-2">
+          <SheetTitle className="text-[0.6875rem] font-medium uppercase tracking-[0.22em] text-brass-deep">
+            {site.name}
+          </SheetTitle>
+          <SheetDescription className="sr-only">Site navigation and contact options</SheetDescription>
         </SheetHeader>
-        <ul className="divide-y p-4 overflow-auto text-lg font-semibold">
-          <li className="py-4" onClick={() => setOpen(false)}>
-            <Link
-              className={cn(buttonVariants({ size: "lg" }), "w-full text-base")}
-              href="/collections"
-            >
-              Browse collections
-              <ArrowRight className="size-4" />
-            </Link>
-          </li>
+
+        <ul className="divide-y divide-stone border-b border-stone px-5">
+          {navLinks.map(({ href, label }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-between py-4 font-display text-3xl text-verde"
+              >
+                {label}
+                <ArrowUpRight className="size-5 stroke-1 text-brass-deep" />
+              </Link>
+            </li>
+          ))}
         </ul>
 
-        <SheetFooter>
-          <h5 className="font-medium tracking-wider text-lg">Reach us anytime</h5>
-          <ul className="flex flex-col gap-4 space-y-4 py-4">
-            {contactItems.map(({ label, value, icon: Icon }) => (
-              <li key={label}>
-                <Link href={"/"} className="flex justify-between items-center gap-4">
-                  <div className="flex items-start gap-x-2">
-                    <div className="rounded-md p-2 border bg-white inline-flex">
-                      <Icon className="size-4" />
-                    </div>
-
-                    <div>
-                      <h5 className="text-sm font-semibold">{label}</h5>
-                      <p className="text-xs text-foreground/60">{value}</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="size-4" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </SheetFooter>
+        <div className="space-y-3 px-5 pt-5 pb-6">
+          <a
+            href={chatLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: "whatsapp", size: "xl" }), "w-full")}
+          >
+            <WhatsAppIcon />
+            Chat on WhatsApp
+          </a>
+          <a
+            href={phoneHref}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "xl" }),
+              "w-full border-verde/25 bg-transparent text-verde",
+            )}
+          >
+            <Phone />
+            Call {site.phone}
+          </a>
+          <p className="pt-1 text-center text-xs text-ink-soft">
+            {site.hours.map(({ days, time }) => `${days} ${time}`).join(" · ")}
+          </p>
+        </div>
       </SheetContent>
     </Sheet>
   );

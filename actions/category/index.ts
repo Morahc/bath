@@ -4,8 +4,9 @@ import { cache } from 'react';
 import sharp from "sharp"
 import * as Sentry from "@sentry/nextjs";
 
-import { createClient } from '@/utils/supabase/server';
+import { createClient, requireUser } from '@/utils/supabase/server';
 import { slugify } from '@/lib/utils';
+import { CategoryWithCount } from '@/types';
 
 export const getCategories = cache(async () => {
   const supabase = await createClient();
@@ -30,8 +31,37 @@ export const getCategories = cache(async () => {
   return data || []
 })
 
+// Categories that have products, alphabetical, with how many products each holds.
+export const getCategoryIndex = cache(async (): Promise<CategoryWithCount[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, label, value, image, products(count)")
+    .order("label");
+
+  if (error) {
+    Sentry.captureException(error, {
+      tags: {
+        action: "Get category index",
+        table: "Category"
+      },
+      extra: {
+        errorCode: error.code,
+        errorMessage: error.message,
+      },
+      level: "error",
+    });
+    return [];
+  }
+
+  return data
+    .map(({ products, ...category }) => ({ ...category, count: products[0]?.count ?? 0 }))
+    .filter((category) => category.count > 0);
+})
+
 export async function createCategory(formData: FormData) {
   const supabase = await createClient();
+  await requireUser(supabase);
 
   const label = formData.get("label") as string;
   const image = formData.get("image") as File | null;
@@ -113,6 +143,7 @@ export async function createCategory(formData: FormData) {
 
 export async function deleteCategory(id: number) {
   const supabase = await createClient();
+  await requireUser(supabase);
 
   const { data, error } = await supabase
     .from("categories")
@@ -155,6 +186,7 @@ export async function deleteCategory(id: number) {
 
 export async function updateCategory(id: number, formData: FormData) {
   const supabase = await createClient();
+  await requireUser(supabase);
 
   const label = formData.get("label") as string;
   const image = formData.get("image") as File | null;

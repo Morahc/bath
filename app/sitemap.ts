@@ -1,8 +1,13 @@
 import { MetadataRoute } from "next";
 
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL!
+import { getProductIds } from "@/actions/products";
+import { site } from "@/lib/site";
+
+const baseUrl = site.url;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const products = await getProductIds();
+
   return [
     {
       url: baseUrl,
@@ -10,9 +15,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1.0
     },
     {
-      url: baseUrl + '/collections',
+      url: baseUrl + '/products',
       changeFrequency: "weekly",
-      priority: 8.0
+      priority: 0.8
     },
+    ...products.map((product) => ({
+      url: `${baseUrl}/products/${product.id}`,
+      lastModified: product.updated_at,
+      changeFrequency: "monthly" as const,
+      priority: 0.6
+    })),
   ]
-} 
+}

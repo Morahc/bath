@@ -18,7 +18,7 @@ export async function login(formData: { email: string, password: string }) {
       throw error;
     }
 
-    redirect('/dashboard/collections');
+    redirect('/dashboard/products');
   } catch (error) {
     if (error instanceof Error && error.message === 'NEXT_REDIRECT') {
       throw error;

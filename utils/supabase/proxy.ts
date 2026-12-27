@@ -50,7 +50,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && pathname === "/dashboard") {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard/collections";
+    url.pathname = "/dashboard/products";
     return NextResponse.redirect(url);
   }
 

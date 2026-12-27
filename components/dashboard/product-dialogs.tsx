@@ -4,7 +4,7 @@ import { useProduct } from "@/context/product-context";
 import { Confirm } from "./confirm";
 import { ProductSheet } from "./product-sheet";
 import { useTransition } from "react";
-import { deleteCollection } from "@/actions/collections";
+import { deleteProduct } from "@/actions/products";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -17,12 +17,12 @@ export default function ProductDialogs() {
   const handleDelete = (id: string) => {
     startTransition(async () => {
       try {
-        await deleteCollection(id);
+        await deleteProduct(id);
 
         setOpen(null);
         router.refresh();
       } catch {
-        toast.error("Failed to delete collection item");
+        toast.error("Failed to delete product");
       }
     });
   };

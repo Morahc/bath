@@ -10,7 +10,18 @@ const nextConfig: NextConfig = {
       pathname: '/**',
     },],
   },
-  productionBrowserSourceMaps: true
+  productionBrowserSourceMaps: true,
+  async redirects() {
+    return [{
+      source: '/collections',
+      destination: '/products',
+      permanent: true,
+    }, {
+      source: '/dashboard/collections',
+      destination: '/dashboard/products',
+      permanent: true,
+    },];
+  },
 };
 
 export default withSentryConfig(nextConfig, {

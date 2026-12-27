@@ -3,6 +3,10 @@ import NextTopLoader from "nextjs-toploader";
 
 import Footer from "@/components/layout/footer";
 import Header from "@/components/layout/header";
+import QuoteDock from "@/components/quote/quote-dock";
+import QuoteSheet from "@/components/quote/quote-sheet";
+import { Toaster } from "@/components/ui/sonner";
+import QuoteProvider from "@/context/quote-context";
 
 export const metadata: Metadata = {
   title: {
@@ -43,7 +47,7 @@ export const metadata: Metadata = {
         alt: "Classic Luxury Bathrooms - Premium Sanitary Wares",
       },
     ],
-    locale: "en_US",
+    locale: "en_NG",
     type: "website",
   },
 
@@ -76,11 +80,16 @@ export default function LandingLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <main className="flex flex-col">
-      <NextTopLoader color="var(--primary)" showSpinner={false} />
-      <Header />
-      {children}
-      <Footer />
-    </main>
+    <QuoteProvider>
+      <main className="flex min-h-svh flex-col">
+        <NextTopLoader color="var(--brass)" showSpinner={false} />
+        <Header />
+        <div className="flex grow flex-col">{children}</div>
+        <Footer />
+      </main>
+      <QuoteSheet />
+      <QuoteDock />
+      <Toaster position="top-center" />
+    </QuoteProvider>
   );
 }
