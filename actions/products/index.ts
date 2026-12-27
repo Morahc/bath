@@ -6,10 +6,12 @@ import { cache } from "react";
 // copy Next.js uses to generate share images (app/(landing)/opengraph-image.tsx).
 const loadSharp = () => import("sharp").then((module) => module.default);
 import { createClient, requireUser } from "@/utils/supabase/server";
+import { createPublicClient } from "@/utils/supabase/public";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_FEATURED } from "@/lib/site";
 import { toSlug } from "@/lib/utils";
+import { refreshPublicPages } from "@/lib/revalidate";
 import { Product } from "@/types";
 
 // Returned rather than thrown: Next.js hides thrown server action messages in
@@ -34,6 +36,8 @@ type GetProductsParams = {
   featured?: boolean;
   filters?: Record<string, string | number>;
   category?: string;
+  // Matches product names and descriptions, e.g. from the dashboard search.
+  search?: string;
 };
 
 export const getProducts = cache(async (params: GetProductsParams = {}) => {
@@ -42,10 +46,16 @@ export const getProducts = cache(async (params: GetProductsParams = {}) => {
     pageSize = 10,
     featured,
     category,
+    search,
     // filters = {}
   } = params;
 
-  const supabase = await createClient();
+  const supabase = createPublicClient();
+
+  // Characters with a meaning in the filter syntax (commas, brackets) or as
+  // wildcards (%, _) become spaces, so any search text is safe to send.
+  const term = search?.replace(/[%_,()*\\"]/g, " ").trim();
+  const matches = term ? `name.ilike.%${term}%,description.ilike.%${term}%` : null;
 
   // Filtering by category needs the inner join here too, or totalPages
   // counts every product and later pages of a category come back empty.
@@ -59,6 +69,10 @@ export const getProducts = cache(async (params: GetProductsParams = {}) => {
 
   if (category !== undefined) {
     countQuery = countQuery.eq('category.value', category);
+  }
+
+  if (matches) {
+    countQuery = countQuery.or(matches);
   }
 
   // Object.entries(filters).forEach(([key, value]) => {
@@ -86,6 +100,10 @@ export const getProducts = cache(async (params: GetProductsParams = {}) => {
 
   if (category !== undefined) {
     query = query.eq('category.value', category);
+  }
+
+  if (matches) {
+    query = query.or(matches);
   }
 
   const from = (validPage - 1) * pageSize;
@@ -130,7 +148,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Finds a product by its slug, or by its id for links made before slugs existed.
 export const getProduct = cache(async (slugOrId: string): Promise<Product | null> => {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("products")
@@ -176,7 +194,7 @@ async function uniqueSlug(supabase: SupabaseClient, name: string) {
 }
 
 export const getProductIds = cache(async () => {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase.from("products").select("id, slug, updated_at");
 
   if (error) {
@@ -266,6 +284,8 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
     })
 
   if (error) throw error;
+
+  refreshPublicPages();
 }
 
 export async function deleteProduct(id: string) {
@@ -306,8 +326,10 @@ export async function deleteProduct(id: string) {
       },
       level: "error",
     });
-    throw error;
+    throw deleteError;
   }
+
+  refreshPublicPages();
 }
 
 export async function updateProduct({ id, formData }: { id: string, formData: FormData }): Promise<ActionResult> {
@@ -419,4 +441,6 @@ export async function updateProduct({ id, formData }: { id: string, formData: Fo
     });
     throw error;
   }
+
+  refreshPublicPages();
 }

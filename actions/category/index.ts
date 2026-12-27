@@ -8,11 +8,13 @@ const loadSharp = () => import("sharp").then((module) => module.default);
 import * as Sentry from "@sentry/nextjs";
 
 import { createClient, requireUser } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 import { slugify } from '@/lib/utils';
+import { refreshPublicPages } from '@/lib/revalidate';
 import { CategoryWithCount } from '@/types';
 
 export const getCategories = cache(async () => {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase.from("categories").select(`*`).order("label");
 
   if (error) {
@@ -36,7 +38,7 @@ export const getCategories = cache(async () => {
 
 // Categories that have products, alphabetical, with how many products each holds.
 export const getCategoryIndex = cache(async (): Promise<CategoryWithCount[]> => {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
     .select("id, label, value, image, products(count)")
@@ -60,6 +62,29 @@ export const getCategoryIndex = cache(async (): Promise<CategoryWithCount[]> => 
   return data
     .map(({ products, ...category }) => ({ ...category, count: products[0]?.count ?? 0 }))
     .filter((category) => category.count > 0);
+})
+
+// How many products each category holds, empty ones included (for the dashboard).
+export const getProductCounts = cache(async (): Promise<Record<number, number>> => {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.from("categories").select("id, products(count)");
+
+  if (error) {
+    Sentry.captureException(error, {
+      tags: {
+        action: "Get product counts",
+        table: "Category"
+      },
+      extra: {
+        errorCode: error.code,
+        errorMessage: error.message,
+      },
+      level: "error",
+    });
+    return {};
+  }
+
+  return Object.fromEntries(data.map((category) => [category.id, category.products[0]?.count ?? 0]));
 })
 
 export async function createCategory(formData: FormData) {
@@ -142,20 +167,37 @@ export async function createCategory(formData: FormData) {
     throw error;
   }
 
+  refreshPublicPages();
   return true
 }
 
-export async function deleteCategory(id: number) {
+// Returns a message instead of deleting when the category still has products:
+// they would otherwise be deleted with it or left without a category.
+export async function deleteCategory(id: number): Promise<{ error: string } | undefined> {
   const supabase = await createClient();
   await requireUser(supabase);
 
   const { data, error } = await supabase
     .from("categories")
-    .select("image")
+    .select("image, label")
     .eq("id", id)
     .single();
 
   if (error) throw error;
+
+  // Checked before anything is removed, including the category's photo.
+  const { count, error: countError } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("category", id);
+
+  if (countError) throw countError;
+
+  if (count) {
+    return {
+      error: `“${data.label}” still has ${count} ${count === 1 ? "product" : "products"}. Move or delete ${count === 1 ? "it" : "them"} first.`,
+    };
+  }
 
   if (data.image) {
     await supabase.storage
@@ -182,10 +224,10 @@ export async function deleteCategory(id: number) {
       },
       level: "error",
     });
-    throw error;
+    throw deleteError;
   }
 
-  return true
+  refreshPublicPages();
 }
 
 export async function updateCategory(id: number, formData: FormData) {
@@ -285,5 +327,6 @@ export async function updateCategory(id: number, formData: FormData) {
     throw error;
   }
 
+  refreshPublicPages();
   return true;
 }

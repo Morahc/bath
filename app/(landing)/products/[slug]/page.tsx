@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
-import { getProduct, getProducts } from "@/actions/products";
+import { getProduct, getProductIds, getProducts } from "@/actions/products";
 import ProductCard from "@/components/product-card";
 import AddToQuote from "@/components/quote/add-to-quote";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,6 +17,17 @@ type Props = {
   // A readable slug, or an id from links made before slugs existed.
   params: Promise<{ slug: string }>;
 };
+
+// Served from the cache and rebuilt at most once an hour as a safety net;
+// edits in the dashboard refresh it straight away.
+export const revalidate = 3600;
+
+// Builds every current product page ahead of time. Products added later are
+// built on their first visit, then cached.
+export async function generateStaticParams() {
+  const products = await getProductIds();
+  return products.flatMap((product) => (product.slug ? [{ slug: product.slug }] : []));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
