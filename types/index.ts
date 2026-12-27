@@ -6,6 +6,8 @@ export type Product = {
   id: string
   image: string
   name: string
+  // Readable URL segment; null only for products made before slugs existed.
+  slug: string | null
   price: number
   featured: boolean
 }

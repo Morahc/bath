@@ -1,6 +1,6 @@
 import { MetadataRoute } from "next";
 
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL!
+import { site } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       disallow: ["/dashboard", "/dashboard/*"],
     },
-    sitemap: baseUrl,
+    sitemap: `${site.url}/sitemap.xml`,
   };
 }

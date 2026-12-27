@@ -18,7 +18,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import WhatsAppIcon from "@/components/whatsapp-icon";
 import { useQuote } from "@/context/quote-context";
-import { imageUrl } from "@/lib/site";
+import { imageUrl, productPath } from "@/lib/site";
 import { cn, formatter } from "@/lib/utils";
 import { chatLink, quoteMessage, whatsappLink } from "@/lib/whatsapp";
 import QuantityStepper from "./quantity-stepper";
@@ -97,7 +97,7 @@ export default function QuoteSheet() {
                       {index + 1}
                     </span>
                     <Link
-                      href={`/products/${item.id}`}
+                      href={productPath(item)}
                       onClick={() => setOpen(false)}
                       className="relative size-16 overflow-hidden rounded-sm bg-white ring-1 ring-stone"
                       aria-label={`View ${item.name}`}

@@ -1,3 +1,5 @@
+import { Metadata } from "next";
+
 import { getCategoryIndex } from "@/actions/category";
 import { getProducts } from "@/actions/products";
 import Categories from "@/components/landing/categories";
@@ -7,6 +9,10 @@ import Hero from "@/components/landing/hero";
 import QuoteBand from "@/components/landing/quote-band";
 import Showroom from "@/components/landing/showroom";
 import { MAX_FEATURED, site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function Home() {
   const [{ data: featured }, categories] = await Promise.all([
@@ -19,7 +25,7 @@ export default async function Home() {
     "@type": "HomeGoodsStore",
     name: site.legalName,
     url: site.url,
-    image: `${site.url}/og-image.png`,
+    image: `${site.url}/images/hero-image.jpg`,
     telephone: site.phone,
     ...(site.email && { email: site.email }),
     openingHours: site.hours.map((h) => h.schema),

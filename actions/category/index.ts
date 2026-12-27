@@ -1,7 +1,10 @@
 "use server";
 
 import { cache } from 'react';
-import sharp from "sharp"
+// Loaded only when a photo is uploaded. Importing sharp at the top loads it on
+// every page that reads this file, and on Windows it then clashes with the newer
+// copy Next.js uses to generate share images (app/(landing)/opengraph-image.tsx).
+const loadSharp = () => import("sharp").then((module) => module.default);
 import * as Sentry from "@sentry/nextjs";
 
 import { createClient, requireUser } from '@/utils/supabase/server';
@@ -10,7 +13,7 @@ import { CategoryWithCount } from '@/types';
 
 export const getCategories = cache(async () => {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("categories").select(`*`).order("updated_at", { ascending: false });
+  const { data, error } = await supabase.from("categories").select(`*`).order("label");
 
   if (error) {
     Sentry.captureException(error, {
@@ -74,6 +77,7 @@ export async function createCategory(formData: FormData) {
   const arrayBuffer = await image.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
+  const sharp = await loadSharp();
   const resizedImageBuffer = await sharp(buffer)
     .resize(400, 400, {
       fit: "cover",
@@ -206,6 +210,7 @@ export async function updateCategory(id: number, formData: FormData) {
     const arrayBuffer = await image.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    const sharp = await loadSharp();
     const resizedImageBuffer = await sharp(buffer)
       .resize(400, 400, {
         fit: "cover",

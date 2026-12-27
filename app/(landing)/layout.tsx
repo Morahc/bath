@@ -7,14 +7,19 @@ import QuoteDock from "@/components/quote/quote-dock";
 import QuoteSheet from "@/components/quote/quote-sheet";
 import { Toaster } from "@/components/ui/sonner";
 import QuoteProvider from "@/context/quote-context";
+import { inCity, site } from "@/lib/site";
 
+const title = `Sanitary Wares & Bathroom Fittings${inCity} | ${site.name}`;
+const description = `Toilets, basins, jacuzzis, showers, taps, mirrors and bathroom accessories${inCity}. See prices in naira and ask about any piece on WhatsApp.`;
+
+// The share image comes from opengraph-image.tsx, and each page sets its own
+// canonical URL, so neither is configured here.
 export const metadata: Metadata = {
   title: {
-    default: "Classic Luxury Bathrooms",
-    template: "%s | Classic Luxury Bathrooms",
+    default: title,
+    template: `%s | ${site.name}`,
   },
-  description:
-    "Classic Luxury Bathrooms offers premium bathroom fixtures and sanitary wares including toilets, sinks, jacuzzis, taps, mirrors, and accessories crafted for elegance and durability.",
+  description,
 
   keywords: [
     "luxury bathrooms",
@@ -31,31 +36,21 @@ export const metadata: Metadata = {
   creator: "Classic Luxury Bathrooms Ltd.",
   publisher: "Classic Luxury Bathrooms Ltd.",
 
-  metadataBase: new URL("https://classicluxurybathrooms.com"),
+  metadataBase: new URL(site.url),
 
   openGraph: {
-    title: "Classic Luxury Bathrooms",
-    description:
-      "Premium luxury bathroom fixtures and sanitary wares designed for modern homes and commercial spaces.",
-    url: "https://classicluxurybathrooms.com",
-    siteName: "Classic Luxury Bathrooms",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Classic Luxury Bathrooms - Premium Sanitary Wares",
-      },
-    ],
+    title,
+    description,
+    url: site.url,
+    siteName: site.name,
     locale: "en_NG",
     type: "website",
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "Classic Luxury Bathrooms",
-    description: "Discover high quality luxury bathroom fixtures and sanitary wares.",
-    images: ["/og-image.png"],
+    title,
+    description,
   },
 
   robots: {
@@ -67,10 +62,6 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
       "max-snippet": -1,
     },
-  },
-
-  alternates: {
-    canonical: "https://classicluxurybathrooms.com",
   },
 };
 

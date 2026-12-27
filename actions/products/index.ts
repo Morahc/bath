@@ -1,11 +1,15 @@
 "use server";
 
 import { cache } from "react";
-import sharp from "sharp"
+// Loaded only when a photo is uploaded. Importing sharp at the top loads it on
+// every page that reads this file, and on Windows it then clashes with the newer
+// copy Next.js uses to generate share images (app/(landing)/opengraph-image.tsx).
+const loadSharp = () => import("sharp").then((module) => module.default);
 import { createClient, requireUser } from "@/utils/supabase/server";
 import * as Sentry from "@sentry/nextjs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_FEATURED } from "@/lib/site";
+import { toSlug } from "@/lib/utils";
 import { Product } from "@/types";
 
 // Returned rather than thrown: Next.js hides thrown server action messages in
@@ -122,17 +126,20 @@ export const getProducts = cache(async (params: GetProductsParams = {}) => {
   };
 });
 
-export const getProduct = cache(async (id: string): Promise<Product | null> => {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Finds a product by its slug, or by its id for links made before slugs existed.
+export const getProduct = cache(async (slugOrId: string): Promise<Product | null> => {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("products")
     .select(`*, category!inner(*)`)
-    .eq("id", id)
+    .eq(UUID.test(slugOrId) ? "id" : "slug", slugOrId)
     .maybeSingle();
 
-  // 22P02: the id in the URL is not a valid uuid — treat it as not found.
-  if (error?.code === "22P02") return null;
+  // 42703: the slug column doesn't exist yet (migration not run) — not found.
+  if (error?.code === "42703") return null;
 
   if (error) {
     Sentry.captureException(error, {
@@ -141,7 +148,7 @@ export const getProduct = cache(async (id: string): Promise<Product | null> => {
         table: "products"
       },
       extra: {
-        id,
+        slugOrId,
         errorCode: error.code,
         errorMessage: error.message,
       },
@@ -153,9 +160,24 @@ export const getProduct = cache(async (id: string): Promise<Product | null> => {
   return data;
 });
 
+// A slug from the product name that no other product uses: name, name-2, name-3 ...
+async function uniqueSlug(supabase: SupabaseClient, name: string) {
+  const base = toSlug(name);
+  const { data, error } = await supabase.from("products").select("slug").like("slug", `${base}%`);
+
+  if (error) throw error;
+
+  const taken = new Set(data.map((product) => product.slug));
+  if (!taken.has(base)) return base;
+
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
 export const getProductIds = cache(async () => {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("products").select("id, updated_at");
+  const { data, error } = await supabase.from("products").select("id, slug, updated_at");
 
   if (error) {
     Sentry.captureException(error, {
@@ -168,7 +190,7 @@ export const getProductIds = cache(async () => {
     return [];
   }
 
-  return data as Pick<Product, "id" | "updated_at">[];
+  return data as Pick<Product, "id" | "slug" | "updated_at">[];
 });
 
 export async function createProduct(formData: FormData): Promise<ActionResult> {
@@ -194,6 +216,7 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
   const arrayBuffer = await image.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
+  const sharp = await loadSharp();
   const resizedImageBuffer = await sharp(buffer)
     .resize(400, 400, {
       fit: "cover",
@@ -234,6 +257,7 @@ export async function createProduct(formData: FormData): Promise<ActionResult> {
     .from("products")
     .insert({
       name,
+      slug: await uniqueSlug(supabase, name),
       featured,
       description,
       category,
@@ -299,7 +323,7 @@ export async function updateProduct({ id, formData }: { id: string, formData: Fo
 
   const { data: existing, error: existingError } = await supabase
     .from("products")
-    .select("image, featured")
+    .select("image, featured, slug")
     .eq("id", id)
     .single();
 
@@ -317,6 +341,7 @@ export async function updateProduct({ id, formData }: { id: string, formData: Fo
     const arrayBuffer = await image.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    const sharp = await loadSharp();
     const resizedImageBuffer = await sharp(buffer)
       .resize(400, 400, {
         fit: "cover",
@@ -366,6 +391,8 @@ export async function updateProduct({ id, formData }: { id: string, formData: Fo
     .from("products")
     .update({
       name,
+      // A renamed product keeps its slug, so links people have shared keep working.
+      ...(!existing.slug && { slug: await uniqueSlug(supabase, name) }),
       featured,
       description,
       category,

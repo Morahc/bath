@@ -16,6 +16,12 @@ export const slugify = (str: string) => {
   return str.toLowerCase().split(" ").join('-')
 }
 
+// Product URL slugs, e.g. "Rimless Wall-Hung WC" → "rimless-wall-hung-wc". The
+// same rule is in supabase/migrations/20261227120000_product_slugs.sql, so keep
+// the two in step.
+export const toSlug = (str: string) =>
+  str.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "product"
+
 export const createQueryString = (searchParams: ReadonlyURLSearchParams, name: string, value: string | number) => {
   const params = new URLSearchParams(searchParams.toString());
 
