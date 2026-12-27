@@ -5,6 +5,9 @@ import { productUrl, site } from "@/lib/site";
 
 const baseUrl = site.url;
 
+// Rebuilt at most once an hour, and straight away after product changes.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await getProductIds();
 

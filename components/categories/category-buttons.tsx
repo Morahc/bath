@@ -10,12 +10,14 @@ export default function CategoryButtons() {
 
   return (
     <Button
+      size="xl"
       onClick={() => {
         setCurrentRow(undefined);
         setOpen("create");
       }}
     >
-      Create <Plus />
+      <Plus />
+      Add category
     </Button>
   );
 }

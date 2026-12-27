@@ -112,6 +112,7 @@ export default function CategoryForm({ open, setOpen, currentRow }: Props) {
         try {
           await updateCategory(currentRow.id, formData);
 
+          toast.success("Changes saved");
           handleClose();
         } catch {
           toast.error("Failed to update category");
@@ -120,6 +121,7 @@ export default function CategoryForm({ open, setOpen, currentRow }: Props) {
         try {
           await createCategory(formData);
 
+          toast.success("Category added");
           handleClose();
         } catch {
           toast.error("Failed to create category");
@@ -148,7 +150,7 @@ export default function CategoryForm({ open, setOpen, currentRow }: Props) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>{!currentRow ? "Create category" : "Update category"}</SheetTitle>
+          <SheetTitle>{!currentRow ? "Add category" : "Edit category"}</SheetTitle>
           <SheetDescription />
         </SheetHeader>
         <div className="p-4 overflow-auto">
@@ -201,7 +203,7 @@ export default function CategoryForm({ open, setOpen, currentRow }: Props) {
 
               <Field orientation="horizontal">
                 <Button disabled={isPending} type="submit">
-                  {currentRow ? "Update" : "Create"}
+                  {isPending ? "Saving…" : currentRow ? "Save changes" : "Add category"}
                 </Button>
               </Field>
             </FieldGroup>

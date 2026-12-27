@@ -5,6 +5,7 @@ import WhatsAppIcon from "@/components/whatsapp-icon";
 import { formatAddress, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { greeting, whatsappLink } from "@/lib/whatsapp";
+import ShowroomMap from "./showroom-map";
 
 const directionsMessage = `${greeting}\n\nI'd like to visit the showroom. Could you send me your location?`;
 
@@ -19,12 +20,9 @@ export default function Showroom() {
   return (
     <section id="showroom" aria-labelledby="showroom-title" className="relative bg-stone">
       <div className="h-80 md:h-152 lg:h-160">
-        <iframe
+        <ShowroomMap
           title={`Map showing ${address}`}
           src={`https://www.google.com/maps?q=${query}&z=15&output=embed`}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          className="size-full border-0 transition-[filter] duration-500 [filter:saturate(0.3)_contrast(1.05)] hover:[filter:none]"
         />
       </div>
 

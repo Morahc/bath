@@ -12,10 +12,13 @@ type Props = {
   product: Product;
   // Set for cards that start above the fold, so they are not lazy-loaded.
   eager?: boolean;
+  // 2 where cards sit directly under the page title (the catalogue), else 3.
+  headingLevel?: 2 | 3;
 };
 
-export default function ProductCard({ product, eager }: Props) {
+export default function ProductCard({ product, eager, headingLevel = 3 }: Props) {
   const href = productPath(product);
+  const Heading = headingLevel === 2 ? "h2" : "h3";
 
   return (
     <article className="group grid grid-cols-[8rem_1fr] gap-4 overflow-hidden rounded-sm bg-white ring-1 ring-stone/80 sm:grid-cols-1 sm:gap-0">
@@ -35,11 +38,11 @@ export default function ProductCard({ product, eager }: Props) {
           <p className="text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brass-deep">
             {product.category.label}
           </p>
-          <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-medium text-ink sm:text-base">
+          <Heading className="line-clamp-2 text-[0.9375rem] leading-snug font-medium text-ink sm:text-base">
             <Link href={href} className="rounded-sm hover:text-verde outline-none focus-visible:ring-2 focus-visible:ring-brass">
               {product.name}
             </Link>
-          </h3>
+          </Heading>
           <p className="text-sm tabular-nums text-ink-soft">{formatter.format(product.price)}</p>
         </div>
         <div className="mt-auto flex items-center gap-1.5 sm:gap-2">

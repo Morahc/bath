@@ -10,12 +10,14 @@ export default function ProductButtons() {
 
   return (
     <Button
+      size="xl"
       onClick={() => {
         setCurrentRow(undefined);
         setOpen("create");
       }}
     >
-      Create <Plus />
+      <Plus />
+      Add product
     </Button>
   );
 }

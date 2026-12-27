@@ -19,6 +19,7 @@ export default function ProductDialogs() {
       try {
         await deleteProduct(id);
 
+        toast.success("Product deleted");
         setOpen(null);
         router.refresh();
       } catch {
@@ -31,22 +32,22 @@ export default function ProductDialogs() {
     <>
       {currentRow && (
         <>
-        <Confirm
-          title="Delete this item"
-          description="This action cannot be undone. This will permanently delete item and remove your data from our servers."
-          isLoading={isPending}
-          open={open === "delete"}
-          onOpenChange={() => setOpen("delete")}
-          handleConfirm={() => handleDelete(currentRow.id)}
-        />
-      <ProductSheet
-        open={open === "update"}
-        setOpen={() => setOpen("update")}
-        currentRow={currentRow}
-      />
-      </>
-      )
-      }
+          <Confirm
+            title={`Delete “${currentRow.name}”?`}
+            description="This removes the product and its photo from the website. This can't be undone."
+            confirmLabel="Delete product"
+            isLoading={isPending}
+            open={open === "delete"}
+            onOpenChange={() => setOpen("delete")}
+            handleConfirm={() => handleDelete(currentRow.id)}
+          />
+          <ProductSheet
+            open={open === "update"}
+            setOpen={() => setOpen("update")}
+            currentRow={currentRow}
+          />
+        </>
+      )}
       <ProductSheet open={open === "create"} setOpen={() => setOpen("create")} />
     </>
   );

@@ -111,7 +111,7 @@
   --secondary: #e8ebe6;
   --secondary-foreground: var(--verde);
   --muted: #eceeea;
-  --muted-foreground: #6b7872;
+  --muted-foreground: #5f6b66;
   --accent: #e8ebe6;
   --accent-foreground: var(--verde);
   --destructive: oklch(0.577 0.245 27.325);

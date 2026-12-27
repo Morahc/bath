@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
-import * as Sentry from "@sentry/nextjs";
 
 import { createProduct, updateProduct } from "@/actions/products";
 import ImageUpload from "@/components/dashboard/image-upload";
@@ -122,21 +121,11 @@ export default function ProductForm() {
             return;
           }
 
+          toast.success("Changes saved");
           handleClose();
-        } catch (error) {
-          if (error instanceof Error) {
-            Sentry.captureException(error, {
-              tags: {
-                action: "updateProduct",
-                step: "unexpected",
-              },
-              extra: {
-                errorType: error.constructor.name,
-                errorMessage: error.message,
-              },
-              level: "error",
-            });
-          }
+        } catch {
+          // Failures inside the action are reported to Sentry from the server
+          // (onRequestError in instrumentation.ts); the browser doesn't load Sentry.
           toast.error("Failed to update product");
         }
       } else {
@@ -148,22 +137,9 @@ export default function ProductForm() {
             return;
           }
 
+          toast.success("Product added");
           handleClose();
-        } catch (error) {
-          if (error instanceof Error) {
-            Sentry.captureException(error, {
-              tags: {
-                action: "createProduct",
-                step: "unexpected",
-              },
-              extra: {
-                errorType: error.constructor.name,
-                errorMessage: error.message,
-              },
-              level: "error",
-            });
-          }
-
+        } catch {
           toast.error("Failed to create product");
         }
       }
@@ -298,7 +274,7 @@ export default function ProductForm() {
 
         <Field orientation="horizontal">
           <Button disabled={isPending} type="submit">
-            {currentRow ? "Update" : "Create"}
+            {isPending ? "Saving…" : currentRow ? "Save changes" : "Add product"}
           </Button>
         </Field>
       </FieldGroup>

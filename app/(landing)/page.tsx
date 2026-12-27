@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// Served from the cache and rebuilt at most once an hour as a safety net;
+// edits in the dashboard refresh it straight away.
+export const revalidate = 3600;
+
 export default async function Home() {
   const [{ data: featured }, categories] = await Promise.all([
     getProducts({ featured: true, pageSize: MAX_FEATURED }),
