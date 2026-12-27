@@ -1,46 +1,61 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
 
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import AddToQuote from "@/components/quote/add-to-quote";
+import WhatsAppIcon from "@/components/whatsapp-icon";
+import { imageUrl } from "@/lib/site";
 import { formatter } from "@/lib/utils";
+import { productMessage, whatsappLink } from "@/lib/whatsapp";
 import { Product } from "@/types";
-import { buttonVariants } from "./ui/button";
-import { Separator } from "./ui/separator";
 
-export default function ProductCard({ name, description, price, image, category }: Product) {
+type Props = {
+  product: Product;
+  // Set for cards that start above the fold, so they are not lazy-loaded.
+  eager?: boolean;
+};
+
+export default function ProductCard({ product, eager }: Props) {
+  const href = `/products/${product.id}`;
+
   return (
-    <Card className="group gap-0 py-0 w-full overflow-hidden border-0 shadow-lg">
-      <CardContent className="relative aspect-4/3 p-0 overflow-hidden">
+    <article className="group grid grid-cols-[8rem_1fr] gap-4 overflow-hidden rounded-sm bg-white ring-1 ring-stone/80 sm:grid-cols-1 sm:gap-0">
+      {/* On phones the image stretches to the card's height; from sm up it is square. */}
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="relative min-h-32 overflow-hidden sm:aspect-square sm:min-h-0">
         <Image
-          src={process.env.NEXT_PUBLIC_SUPABASE_IMAGE_URL + image}
-          alt={name}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="group-hover:scale-105 object-cover transition-transform duration-300"
-          loading="eager"
+          src={imageUrl(product.image)}
+          alt=""
           fill
+          loading={eager ? "eager" : undefined}
+          sizes="(max-width: 640px) 160px, (max-width: 1024px) 50vw, 400px"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
-      </CardContent>
-      <CardFooter className="flex-col gap-2 pt-2 pb-4">
-        <div>
-          <div className="flex justify-between items-center">
-            <h1 className="md:text-lg font-medium">{name}</h1>
-            <span className="text-xs font-light border border-input rounded px-2">
-              {category.label}
-            </span>
-          </div>
-          <p className="text-primary/70 text-sm truncate max-w-max">{description}</p>
+      </Link>
+      <div className="flex min-w-0 flex-col gap-3 py-3 pr-3 sm:gap-4 sm:p-5">
+        <div className="space-y-1">
+          <p className="text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brass-deep">
+            {product.category.label}
+          </p>
+          <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-medium text-ink sm:text-base">
+            <Link href={href} className="rounded-sm hover:text-verde outline-none focus-visible:ring-2 focus-visible:ring-brass">
+              {product.name}
+            </Link>
+          </h3>
+          <p className="text-sm tabular-nums text-ink-soft">{formatter.format(product.price)}</p>
         </div>
-        <Separator orientation="horizontal" />
-        <div className="flex items-center justify-between ">
-          <p className="text-sm font-medium text-foreground">{formatter.format(price)}</p>
-          <Link href={"/"} className={buttonVariants({ size: "link", variant: "link" })}>
-            Inquire <ArrowRight />
-          </Link>
+        <div className="mt-auto flex items-center gap-1.5 sm:gap-2">
+          <AddToQuote product={product} />
+          <a
+            href={whatsappLink(productMessage(product))}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ask about ${product.name} on WhatsApp`}
+            title="Ask on WhatsApp"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-whatsapp text-verde transition-colors hover:bg-[#3ee07a] outline-none focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 sm:size-10"
+          >
+            <WhatsAppIcon className="size-4 sm:size-5" />
+          </a>
         </div>
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   );
 }

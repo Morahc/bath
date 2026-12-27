@@ -1,20 +1,51 @@
-import { getCategories } from "@/actions/category";
-import { getCollections } from "@/actions/collections";
+import { getCategoryIndex } from "@/actions/category";
+import { getProducts } from "@/actions/products";
 import Categories from "@/components/landing/categories";
 import Contact from "@/components/landing/contact";
 import Featured from "@/components/landing/featured";
 import Hero from "@/components/landing/hero";
+import QuoteBand from "@/components/landing/quote-band";
+import Showroom from "@/components/landing/showroom";
+import { MAX_FEATURED, site } from "@/lib/site";
 
 export default async function Home() {
-  const { data: featured } = await getCollections({ featured: true });
-  const categories = await getCategories();
+  const [{ data: featured }, categories] = await Promise.all([
+    getProducts({ featured: true, pageSize: MAX_FEATURED }),
+    getCategoryIndex(),
+  ]);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "HomeGoodsStore",
+    name: site.legalName,
+    url: site.url,
+    image: `${site.url}/og-image.png`,
+    telephone: site.phone,
+    ...(site.email && { email: site.email }),
+    openingHours: site.hours.map((h) => h.schema),
+    address: {
+      "@type": "PostalAddress",
+      addressCountry: "NG",
+      ...(site.address && {
+        streetAddress: site.address.street,
+        addressLocality: site.address.city,
+        addressRegion: site.address.state,
+      }),
+    },
+  };
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <Hero />
       <Categories categories={categories} />
       <Featured featured={featured} />
+      <QuoteBand />
       <Contact />
+      <Showroom />
     </div>
   );
 }

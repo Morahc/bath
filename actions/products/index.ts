@@ -2,10 +2,29 @@
 
 import { cache } from "react";
 import sharp from "sharp"
-import { createClient } from "@/utils/supabase/server";
+import { createClient, requireUser } from "@/utils/supabase/server";
 import * as Sentry from "@sentry/nextjs";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { MAX_FEATURED } from "@/lib/site";
+import { Product } from "@/types";
 
-type GetCollectionsParams = {
+// Returned rather than thrown: Next.js hides thrown server action messages in
+// production, and hitting the limit is a normal outcome, not a bug for Sentry.
+type ActionResult = { error: string } | undefined;
+
+const featuredLimitError = `Only ${MAX_FEATURED} products can be featured. Unfeature another product first.`;
+
+async function featuredLimitReached(supabase: SupabaseClient) {
+  const { count, error } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("featured", true);
+
+  if (error) throw error;
+  return (count ?? 0) >= MAX_FEATURED;
+}
+
+type GetProductsParams = {
   page?: number;
   pageSize?: number;
   featured?: boolean;
@@ -13,7 +32,7 @@ type GetCollectionsParams = {
   category?: string;
 };
 
-export const getCollections = cache(async (params: GetCollectionsParams = {}) => {
+export const getProducts = cache(async (params: GetProductsParams = {}) => {
   const {
     page = 1,
     pageSize = 10,
@@ -24,12 +43,18 @@ export const getCollections = cache(async (params: GetCollectionsParams = {}) =>
 
   const supabase = await createClient();
 
+  // Filtering by category needs the inner join here too, or totalPages
+  // counts every product and later pages of a category come back empty.
   let countQuery = supabase
-    .from("collections")
-    .select('*', { count: 'exact', head: true });
+    .from("products")
+    .select(category !== undefined ? 'id, category!inner(value)' : 'id', { count: 'exact', head: true });
 
   if (featured !== undefined) {
     countQuery = countQuery.eq('featured', featured);
+  }
+
+  if (category !== undefined) {
+    countQuery = countQuery.eq('category.value', category);
   }
 
   // Object.entries(filters).forEach(([key, value]) => {
@@ -48,7 +73,7 @@ export const getCollections = cache(async (params: GetCollectionsParams = {}) =>
   const validPage = Math.max(1, Math.min(page, totalPages || 1));
 
   let query = supabase
-    .from("collections")
+    .from("products")
     .select(`*, category!inner(*)`)
 
   if (featured !== undefined) {
@@ -62,7 +87,7 @@ export const getCollections = cache(async (params: GetCollectionsParams = {}) =>
   const from = (validPage - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  const { data, error, count: newCount } = await query
+  const { data, error } = await query
     .range(from, to)
     .order('created_at', { ascending: false });
 
@@ -70,8 +95,8 @@ export const getCollections = cache(async (params: GetCollectionsParams = {}) =>
     if (error) {
       Sentry.captureException(error, {
         tags: {
-          action: "Get collections",
-          table: "Collection"
+          action: "Get products",
+          table: "products"
         },
         extra: {
           errorCode: error.code,
@@ -90,15 +115,65 @@ export const getCollections = cache(async (params: GetCollectionsParams = {}) =>
     pagination: {
       page: validPage,
       pageSize,
-      total: newCount || 0,
+      total,
       totalPages,
       isOutOfBounds: page !== validPage
     }
   };
 });
 
-export async function createCollection(formData: FormData) {
+export const getProduct = cache(async (id: string): Promise<Product | null> => {
   const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(`*, category!inner(*)`)
+    .eq("id", id)
+    .maybeSingle();
+
+  // 22P02: the id in the URL is not a valid uuid — treat it as not found.
+  if (error?.code === "22P02") return null;
+
+  if (error) {
+    Sentry.captureException(error, {
+      tags: {
+        action: "Get product",
+        table: "products"
+      },
+      extra: {
+        id,
+        errorCode: error.code,
+        errorMessage: error.message,
+      },
+      level: "error",
+    });
+    throw error;
+  }
+
+  return data;
+});
+
+export const getProductIds = cache(async () => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("products").select("id, updated_at");
+
+  if (error) {
+    Sentry.captureException(error, {
+      tags: {
+        action: "Get product ids",
+        table: "products"
+      },
+      level: "error",
+    });
+    return [];
+  }
+
+  return data as Pick<Product, "id" | "updated_at">[];
+});
+
+export async function createProduct(formData: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const name = formData.get("name") as string;
   const description = formData.get("description") as string;
@@ -110,6 +185,12 @@ export async function createCollection(formData: FormData) {
   if (!image) {
     throw new Error("Image is required");
   }
+
+  // Checked before the upload so a rejected save leaves no orphaned image.
+  if (featured && (await featuredLimitReached(supabase))) {
+    return { error: featuredLimitError };
+  }
+
   const arrayBuffer = await image.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
@@ -135,7 +216,7 @@ export async function createCollection(formData: FormData) {
   if (uploadError) {
     Sentry.captureException(uploadError, {
       tags: {
-        action: "createCollection",
+        action: "createProduct",
         step: "imageUpload",
         bucket: "images",
       },
@@ -150,7 +231,7 @@ export async function createCollection(formData: FormData) {
   }
 
   const { error } = await supabase
-    .from("collections")
+    .from("products")
     .insert({
       name,
       featured,
@@ -163,11 +244,12 @@ export async function createCollection(formData: FormData) {
   if (error) throw error;
 }
 
-export async function deleteCollection(id: string) {
+export async function deleteProduct(id: string) {
   const supabase = await createClient();
+  await requireUser(supabase);
 
   const { data, error } = await supabase
-    .from("collections")
+    .from("products")
     .select("image, name")
     .eq("id", id)
     .single();
@@ -181,16 +263,16 @@ export async function deleteCollection(id: string) {
   }
 
   const { error: deleteError } = await supabase
-    .from("collections")
+    .from("products")
     .delete()
     .eq("id", id);
 
   if (deleteError) {
     Sentry.captureException(deleteError, {
       tags: {
-        action: "createCategory",
+        action: "deleteProduct",
         step: "databaseDelete",
-        table: "categories",
+        table: "products",
       },
       extra: {
         label: data.name,
@@ -204,8 +286,9 @@ export async function deleteCollection(id: string) {
   }
 }
 
-export async function updateCollection({ id, formData }: { id: string, formData: FormData }) {
+export async function updateProduct({ id, formData }: { id: string, formData: FormData }): Promise<ActionResult> {
   const supabase = await createClient();
+  await requireUser(supabase);
 
   const name = formData.get("name") as string;
   const description = formData.get("description") as string;
@@ -215,12 +298,18 @@ export async function updateCollection({ id, formData }: { id: string, formData:
   const featured = formData.get("featured") == "true" ? true : false
 
   const { data: existing, error: existingError } = await supabase
-    .from("collections")
-    .select("image")
+    .from("products")
+    .select("image, featured")
     .eq("id", id)
     .single();
 
   if (existingError) throw existingError;
+
+  // Only a product becoming featured counts against the limit, so an
+  // already-featured product can still be edited.
+  if (featured && !existing.featured && (await featuredLimitReached(supabase))) {
+    return { error: featuredLimitError };
+  }
 
   let imageUrl = existing.image;
 
@@ -250,7 +339,7 @@ export async function updateCollection({ id, formData }: { id: string, formData:
     if (uploadError) {
       Sentry.captureException(uploadError, {
         tags: {
-          action: "createCollection",
+          action: "updateProduct",
           step: "imageUpload",
           bucket: "images",
         },
@@ -274,7 +363,7 @@ export async function updateCollection({ id, formData }: { id: string, formData:
   }
 
   const { error } = await supabase
-    .from("collections")
+    .from("products")
     .update({
       name,
       featured,
@@ -288,9 +377,9 @@ export async function updateCollection({ id, formData }: { id: string, formData:
   if (error) {
     Sentry.captureException(error, {
       tags: {
-        action: "createCollection",
+        action: "updateProduct",
         step: "databaseUpdate",
-        table: "categories",
+        table: "products",
       },
       extra: {
         name,

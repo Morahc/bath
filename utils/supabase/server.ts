@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
 /**
@@ -30,4 +31,19 @@ export async function createClient() {
       },
     }
   )
+}
+
+/**
+ * Server actions are public POST endpoints, so every action that changes data
+ * must call this rather than rely on RLS alone. getUser() asks the Auth server,
+ * so a signed-out or revoked session is rejected immediately.
+ */
+export async function requireUser(supabase: SupabaseClient) {
+  const { data: { user }, error } = await supabase.auth.getUser()
+
+  if (error || !user) {
+    throw new Error('Unauthorized')
+  }
+
+  return user
 }

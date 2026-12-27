@@ -110,7 +110,7 @@ export default function CategoryForm({ open, setOpen, currentRow }: Props) {
 
           handleClose();
         } catch {
-          toast.error("Failed to delete collection");
+          toast.error("Failed to update category");
         }
       });
     } else {
@@ -120,7 +120,7 @@ export default function CategoryForm({ open, setOpen, currentRow }: Props) {
 
           handleClose();
         } catch {
-          toast.error("Failed to create collection");
+          toast.error("Failed to create category");
         }
       });
     }

@@ -1,4 +1,4 @@
-import { getCollections } from "@/actions/collections";
+import { getProducts } from "@/actions/products";
 import PagePagination from "@/components/dashboard/pagination";
 import ProductButtons from "@/components/dashboard/product-buttons";
 import ProductDialogs from "@/components/dashboard/product-dialogs";
@@ -12,7 +12,7 @@ export default async function Dashboard({
 }) {
   const page = (await searchParams).page || 1;
 
-  const { data: collections, pagination } = await getCollections({ page, pageSize: 15 });
+  const { data: products, pagination } = await getProducts({ page, pageSize: 15 });
 
   return (
     <ProductProvider>
@@ -24,11 +24,11 @@ export default async function Dashboard({
             <ProductButtons />
           </div>
 
-          <ProductTable data={collections} />
+          <ProductTable data={products} />
           <PagePagination
             currentPage={pagination.page}
             totalPages={pagination.totalPages}
-            baseUrl="collections"
+            baseUrl="products"
           />
         </div>
         <ProductDialogs />

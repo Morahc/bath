@@ -9,7 +9,8 @@ import * as z from "zod";
 import * as Sentry from "@sentry/nextjs";
 
 import { getCategories } from "@/actions/category";
-import { createCollection, updateCollection } from "@/actions/collections";
+import { createProduct, updateProduct } from "@/actions/products";
+import { MAX_FEATURED } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -118,14 +119,19 @@ export default function ProductForm() {
     if (currentRow) {
       startTransition(async () => {
         try {
-          await updateCollection({ id: currentRow.id, formData });
+          const result = await updateProduct({ id: currentRow.id, formData });
+
+          if (result?.error) {
+            toast.error(result.error);
+            return;
+          }
 
           handleClose();
         } catch (error) {
           if (error instanceof Error) {
             Sentry.captureException(error, {
               tags: {
-                action: "updateCollection",
+                action: "updateProduct",
                 step: "unexpected",
               },
               extra: {
@@ -135,20 +141,25 @@ export default function ProductForm() {
               level: "error",
             });
           }
-          toast.error("Failed to update collection");
+          toast.error("Failed to update product");
         }
       });
     } else {
       startTransition(async () => {
         try {
-          await createCollection(formData);
+          const result = await createProduct(formData);
+
+          if (result?.error) {
+            toast.error(result.error);
+            return;
+          }
 
           handleClose();
         } catch (error) {
           if (error instanceof Error) {
             Sentry.captureException(error, {
               tags: {
-                action: "createCollection",
+                action: "createProduct",
                 step: "unexpected",
               },
               extra: {
@@ -159,7 +170,7 @@ export default function ProductForm() {
             });
           }
 
-          toast.error("Failed to create collection");
+          toast.error("Failed to create product");
         }
       });
     }
@@ -335,7 +346,7 @@ export default function ProductForm() {
                     <div className="grid gap-1.5 font-normal">
                       <p className="text-sm leading-none font-medium">Set to featured</p>
                       <p className="text-muted-foreground text-sm">
-                        Featured items appear on featured section.
+                        Shows on the home page. Up to {MAX_FEATURED} products can be featured.
                       </p>
                     </div>
                   </FieldLabel>

@@ -14,8 +14,8 @@ type Props = {
 
 const navData = [
   {
-    label: "Collections",
-    href: "/dashboard/collections",
+    label: "Products",
+    href: "/dashboard/products",
   },
   {
     label: "Categories",

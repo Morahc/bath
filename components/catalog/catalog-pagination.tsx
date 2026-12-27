@@ -8,9 +8,9 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-export default function CollectionPagination() {
+export default function CatalogPagination() {
   return (
-    <Pagination aria-label="Collection Pagination">
+    <Pagination aria-label="Catalog Pagination">
       <PaginationContent className="w-full justify-between">
         <PaginationItem>
           <PaginationPrevious href="#" />

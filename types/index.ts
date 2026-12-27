@@ -10,6 +10,10 @@ export type Product = {
   featured: boolean
 }
 
+export type CategoryWithCount = Pick<Category, "id" | "label" | "value" | "image"> & {
+  count: number
+}
+
 export type Category = {
   created_at: string
   updated_at: string

@@ -1,40 +1,19 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Italiana, Jost } from "next/font/google";
 
 import "./globals.css";
 
-const lato = localFont({
-  variable: "--font-lato",
+const jost = Jost({
+  variable: "--font-jost",
+  subsets: ["latin"],
   display: "swap",
-  preload: true,
-  fallback: ["sans-serif"],
-  src: [
-    {
-      path: "../public/fonts/Lato/Lato-Thin.ttf",
-      weight: "100",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Lato/Lato-Light.ttf",
-      weight: "300",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Lato/Lato-Regular.ttf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Lato/Lato-Bold.ttf",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Lato/Lato-Black.ttf",
-      weight: "900",
-      style: "normal",
-    },
-  ],
+});
+
+const italiana = Italiana({
+  variable: "--font-italiana",
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -49,7 +28,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${lato.variable} relative antialiased`}>{children}</body>
+      <body className={`${jost.variable} ${italiana.variable} relative antialiased`}>
+        {children}
+      </body>
     </html>
   );
 }
