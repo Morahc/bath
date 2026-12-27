@@ -94,6 +94,7 @@ const actions = {
 export function toQuoteItem(product: Product): Omit<QuoteItem, "quantity"> {
   return {
     id: product.id,
+    slug: product.slug,
     name: product.name,
     price: product.price,
     image: product.image,

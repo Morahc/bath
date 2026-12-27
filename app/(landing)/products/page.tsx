@@ -7,7 +7,7 @@ import CategoryFilter from "@/components/category-filter";
 import ContactUs from "@/components/catalog/contact-us";
 import PagePagination from "@/components/dashboard/pagination";
 import ProductList from "@/components/product-list";
-import { site } from "@/lib/site";
+import { inCity, site } from "@/lib/site";
 
 type Props = {
   searchParams: Promise<{ page?: string; category?: string }>;
@@ -18,10 +18,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const label = category && (await getCategories()).find((c) => c.value === category)?.label;
 
   return {
-    title: label ?? "Products",
+    title: label ? `${label}${inCity}` : `Bathroom Products${inCity}`,
     description: label
-      ? `Browse ${label.toLowerCase()} and ask about any piece on WhatsApp.`
-      : "Explore our luxury bathroom products and ask about any piece on WhatsApp.",
+      ? `Browse ${label.toLowerCase()}${inCity}, with prices in naira. Ask about any piece on WhatsApp.`
+      : `Luxury bathroom fittings and sanitary wares${inCity}, with prices in naira. Ask about any piece on WhatsApp.`,
     alternates: {
       canonical: `${site.url}/products${label ? `?category=${category}` : ""}`,
     },

@@ -3,7 +3,7 @@ import Image from "next/image";
 
 import AddToQuote from "@/components/quote/add-to-quote";
 import WhatsAppIcon from "@/components/whatsapp-icon";
-import { imageUrl } from "@/lib/site";
+import { imageUrl, productPath } from "@/lib/site";
 import { formatter } from "@/lib/utils";
 import { productMessage, whatsappLink } from "@/lib/whatsapp";
 import { Product } from "@/types";
@@ -15,7 +15,7 @@ type Props = {
 };
 
 export default function ProductCard({ product, eager }: Props) {
-  const href = `/products/${product.id}`;
+  const href = productPath(product);
 
   return (
     <article className="group grid grid-cols-[8rem_1fr] gap-4 overflow-hidden rounded-sm bg-white ring-1 ring-stone/80 sm:grid-cols-1 sm:gap-0">
@@ -30,7 +30,7 @@ export default function ProductCard({ product, eager }: Props) {
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
       </Link>
-      <div className="flex min-w-0 flex-col gap-3 py-3 pr-3 sm:gap-4 sm:p-5">
+      <div className="flex min-w-0 flex-col gap-3 py-3 pr-3 sm:p-5 border-t">
         <div className="space-y-1">
           <p className="text-[0.625rem] font-medium uppercase tracking-[0.2em] text-brass-deep">
             {product.category.label}
@@ -50,7 +50,7 @@ export default function ProductCard({ product, eager }: Props) {
             rel="noopener noreferrer"
             aria-label={`Ask about ${product.name} on WhatsApp`}
             title="Ask on WhatsApp"
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-whatsapp text-verde transition-colors hover:bg-[#3ee07a] outline-none focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 sm:size-10"
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-whatsapp text-verde transition-colors hover:bg-[#3ee07a] outline-none focus-visible:ring-2 focus-visible:ring-brass focus-visible:ring-offset-2 sm:size-10"
           >
             <WhatsAppIcon className="size-4 sm:size-5" />
           </a>

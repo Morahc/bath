@@ -1,3 +1,4 @@
+import { getCategories } from "@/actions/category";
 import { getProducts } from "@/actions/products";
 import PagePagination from "@/components/dashboard/pagination";
 import ProductButtons from "@/components/dashboard/product-buttons";
@@ -12,10 +13,13 @@ export default async function Dashboard({
 }) {
   const page = (await searchParams).page || 1;
 
-  const { data: products, pagination } = await getProducts({ page, pageSize: 15 });
+  const [{ data: products, pagination }, categories] = await Promise.all([
+    getProducts({ page, pageSize: 15 }),
+    getCategories(),
+  ]);
 
   return (
-    <ProductProvider>
+    <ProductProvider categories={categories}>
       <div className="mx-auto max-w-7xl p-2 md:p-4">
         <div className="space-y-6">
           <div className="flex items-center justify-between">

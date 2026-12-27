@@ -29,7 +29,20 @@ export const site = {
 // How many products the home page features. The product actions enforce it.
 export const MAX_FEATURED = 6;
 
+// " in Enugu" for page titles and descriptions, or nothing until an address is set.
+export const inCity = site.address ? ` in ${site.address.city}` : "";
+
 export const phoneHref = `tel:${site.phone.replace(/\s/g, "")}`;
+
+// A product's public path: its readable slug, or its id if it has no slug yet.
+// The product page redirects id links to the slug.
+export function productPath(product: { id: string; slug?: string | null }) {
+  return `/products/${product.slug || product.id}`;
+}
+
+export function productUrl(product: { id: string; slug?: string | null }) {
+  return site.url + productPath(product);
+}
 
 export function imageUrl(path: string) {
   return process.env.NEXT_PUBLIC_SUPABASE_IMAGE_URL + path;

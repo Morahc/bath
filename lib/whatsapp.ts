@@ -1,8 +1,10 @@
 import { formatter } from "@/lib/utils";
-import { site } from "@/lib/site";
+import { productUrl, site } from "@/lib/site";
 
 export type QuoteItem = {
   id: string;
+  // Optional: quote lists saved before slugs existed don't have one.
+  slug?: string | null;
   name: string;
   price: number;
   image: string;
@@ -26,18 +28,14 @@ export const greeting = `Hello ${site.name},`;
 // General chat: prefill the greeting and let the customer finish the sentence.
 export const chatLink = whatsappLink(`${greeting} `);
 
-export function productUrl(id: string) {
-  return `${site.url}/products/${id}`;
-}
-
-export function productMessage(product: { id: string; name: string; price: number }) {
+export function productMessage(product: { id: string; slug: string | null; name: string; price: number }) {
   return [
     greeting,
     "",
     `I'm interested in the *${product.name}* (listed at ${formatter.format(product.price)}).`,
     "Is it available, and what would delivery cost?",
     "",
-    productUrl(product.id),
+    productUrl(product),
   ].join("\n");
 }
 
@@ -48,7 +46,7 @@ export function quoteMessage(items: QuoteItem[], details: QuoteDetails) {
     if (index > 0) lines.push("");
     lines.push(
       `${index + 1}. *${item.name}* × ${item.quantity} — ${formatter.format(item.price)} each`,
-      productUrl(item.id),
+      productUrl(item),
     );
   });
 

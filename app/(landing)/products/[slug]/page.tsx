@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 import { getProduct, getProducts } from "@/actions/products";
@@ -9,17 +9,18 @@ import ProductCard from "@/components/product-card";
 import AddToQuote from "@/components/quote/add-to-quote";
 import { buttonVariants } from "@/components/ui/button";
 import WhatsAppIcon from "@/components/whatsapp-icon";
-import { imageUrl, site } from "@/lib/site";
+import { imageUrl, productPath, productUrl, site } from "@/lib/site";
 import { cn, formatter } from "@/lib/utils";
-import { productMessage, productUrl, whatsappLink } from "@/lib/whatsapp";
+import { productMessage, whatsappLink } from "@/lib/whatsapp";
 
 type Props = {
-  params: Promise<{ id: string }>;
+  // A readable slug, or an id from links made before slugs existed.
+  params: Promise<{ slug: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const product = await getProduct(id);
+  const { slug } = await params;
+  const product = await getProduct(slug);
 
   if (!product) return { title: "Product not found" };
 
@@ -29,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: product.name,
     description,
-    alternates: { canonical: productUrl(product.id) },
+    alternates: { canonical: productUrl(product) },
     openGraph: {
       title: product.name,
       description,
-      url: productUrl(product.id),
+      url: productUrl(product),
       siteName: site.name,
       locale: "en_NG",
       type: "website",
@@ -49,31 +50,46 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const { id } = await params;
-  const product = await getProduct(id);
+  const { slug } = await params;
+  const product = await getProduct(slug);
 
   if (!product) notFound();
+
+  // Old id links (in sent WhatsApp messages, search results) move to the slug for good.
+  if (product.slug && slug !== product.slug) permanentRedirect(productPath(product));
 
   const { data: related } = await getProducts({ category: product.category.value, pageSize: 5 });
   const more = related.filter((p) => p.id !== product.id).slice(0, 4);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    image: imageUrl(product.image),
-    description: product.description,
-    category: product.category.label,
-    offers: {
-      "@type": "Offer",
-      price: product.price,
-      priceCurrency: "NGN",
-      url: productUrl(product.id),
-      seller: { "@type": "Organization", name: site.legalName },
-    },
-  };
-
   const categoryHref = `/products?category=${product.category.value}`;
+
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      image: imageUrl(product.image),
+      description: product.description,
+      category: product.category.label,
+      offers: {
+        "@type": "Offer",
+        price: product.price,
+        priceCurrency: "NGN",
+        url: productUrl(product),
+        seller: { "@type": "Organization", name: site.legalName },
+      },
+    },
+    // Mirrors the visible breadcrumb, so search results can show this path.
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Catalogue", item: `${site.url}/products` },
+        { "@type": "ListItem", position: 2, name: product.category.label, item: site.url + categoryHref },
+        { "@type": "ListItem", position: 3, name: product.name, item: productUrl(product) },
+      ],
+    },
+  ];
 
   return (
     <div className="grow bg-porcelain">
@@ -103,14 +119,15 @@ export default async function ProductPage({ params }: Props) {
           </ol>
         </nav>
 
-        <div className="mt-6 grid gap-8 md:mt-10 md:grid-cols-[minmax(0,32rem)_1fr] md:gap-12 lg:gap-20">
-          <div className="relative aspect-square overflow-hidden rounded-sm bg-white ring-1 ring-stone">
+        <div className="mt-6 grid gap-8 md:mt-10 md:grid-cols-[minmax(0,25rem)_1fr] md:gap-12 lg:gap-20">
+          {/* Capped at 400px: photos are stored at 400×400, so larger would upscale them. */}
+          <div className="relative aspect-square w-full max-w-100 overflow-hidden rounded-sm bg-white ring-1 ring-stone">
             <Image
               preload
               fill
               src={imageUrl(product.image)}
               alt={product.name}
-              sizes="(max-width: 768px) 100vw, 512px"
+              sizes="(max-width: 448px) 100vw, 400px"
               className="object-cover"
             />
           </div>
