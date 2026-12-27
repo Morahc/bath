@@ -1,16 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileImage } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { cache, useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 import * as Sentry from "@sentry/nextjs";
 
-import { getCategories } from "@/actions/category";
 import { createProduct, updateProduct } from "@/actions/products";
-import { MAX_FEATURED } from "@/lib/site";
+import ImageUpload from "@/components/dashboard/image-upload";
+import { Crop, DEFAULT_CROP, MAX_PHOTO_BYTES, PHOTO_TYPES, cropImage } from "@/lib/crop";
+import { imageUrl, MAX_FEATURED } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -21,7 +21,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -31,11 +30,14 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProduct } from "@/context/product-context";
-import { Category } from "@/types";
-import Image from "next/image";
 import { toast } from "sonner";
 import { Checkbox } from "../ui/checkbox";
-import { Skeleton } from "../ui/skeleton";
+
+// Checks the original file; only the cropped, compressed version is uploaded.
+const photoSchema = z
+  .file("Add a photo")
+  .max(MAX_PHOTO_BYTES, "Photos can be up to 15 MB")
+  .mime([...PHOTO_TYPES], "Choose a JPG, PNG or WebP photo");
 
 const createFormSchema = (hasInitialData: boolean) =>
   z.object({
@@ -44,23 +46,13 @@ const createFormSchema = (hasInitialData: boolean) =>
     description: z.string().min(1, "This field is required"),
     price: z.coerce.number<number>().gte(1, { message: "Price must be greater than zero" }),
     featured: z.boolean().catch(false),
-    image: hasInitialData
-      ? z
-          .file()
-          .max(1_000_000, "Maximium file size is 10MB")
-          .mime(["image/png", "image/jpeg"], "Invalid file type. Only images are allowed.")
-          .optional()
-      : z
-          .file("Image is required")
-          .max(1_000_000, "Maximium file size is 10MB")
-          .mime(["image/png", "image/jpeg"], "Invalid file type. Only images are allowed."),
+    image: hasInitialData ? photoSchema.optional() : photoSchema,
   });
 
 export default function ProductForm() {
   const router = useRouter();
-  const [categories, setCategories] = useState<Category[]>([]);
 
-  const { setOpen, currentRow } = useProduct();
+  const { setOpen, currentRow, categories } = useProduct();
 
   const [isPending, startTransition] = useTransition();
   const formSchema = useMemo(() => createFormSchema(!!currentRow), [currentRow]);
@@ -83,17 +75,7 @@ export default function ProductForm() {
         },
   });
 
-  const image = form.getValues("image");
-
-  const preview = useMemo(() => {
-    if (image instanceof File) {
-      return URL.createObjectURL(image);
-    }
-    if (currentRow?.image && typeof currentRow.image === "string") {
-      return process.env.NEXT_PUBLIC_SUPABASE_IMAGE_URL + currentRow.image;
-    }
-    return null;
-  }, [image, currentRow]);
+  const [crop, setCrop] = useState<Crop>(DEFAULT_CROP);
 
   function handleClose() {
     setOpen(null);
@@ -101,23 +83,37 @@ export default function ProductForm() {
     router.refresh();
   }
 
-  function onSubmit(data: z.infer<typeof formSchema>) {
+  // The photo is cropped to what the editor shows before it is uploaded.
+  async function buildFormData(data: z.infer<typeof formSchema>) {
     const formData = new FormData();
 
-    Object.entries(data).forEach(([key, value]) => {
-      if (value === undefined || value === null) return;
+    for (const [key, value] of Object.entries(data)) {
+      if (value === undefined || value === null) continue;
 
       if (value instanceof File) {
-        if (value.size === 0) return;
+        if (value.size === 0) continue;
 
-        formData.append(key, value);
+        formData.append(key, await cropImage(value, crop));
       } else {
         formData.append(key, String(value));
       }
-    });
+    }
 
-    if (currentRow) {
-      startTransition(async () => {
+    return formData;
+  }
+
+  function onSubmit(data: z.infer<typeof formSchema>) {
+    startTransition(async () => {
+      let formData: FormData;
+
+      try {
+        formData = await buildFormData(data);
+      } catch {
+        toast.error("This photo couldn't be processed. Choose a different JPG, PNG or WebP photo.");
+        return;
+      }
+
+      if (currentRow) {
         try {
           const result = await updateProduct({ id: currentRow.id, formData });
 
@@ -143,9 +139,7 @@ export default function ProductForm() {
           }
           toast.error("Failed to update product");
         }
-      });
-    } else {
-      startTransition(async () => {
+      } else {
         try {
           const result = await createProduct(formData);
 
@@ -172,30 +166,9 @@ export default function ProductForm() {
 
           toast.error("Failed to create product");
         }
-      });
-    }
-  }
-
-  useEffect(() => {
-    if (preview && image instanceof File) {
-      return () => URL.revokeObjectURL(preview);
-    }
-  }, [preview, image]);
-
-  useEffect(() => {
-    const fetchCategories = cache(async () => {
-      try {
-        const data = await getCategories();
-
-        setCategories(data);
-      } catch (error) {
-        console.log(error);
       }
     });
-    fetchCategories();
-  }, []);
-
-  if (categories.length == 0) return <Skeleton className="h-full" />;
+  }
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="w-full max-w-md mx-auto">
@@ -237,6 +210,9 @@ export default function ProductForm() {
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {categories.length === 0 && (
+                    <FieldDescription>Create a category on the Categories page first.</FieldDescription>
+                  )}
                 </Field>
               )}
             />
@@ -276,60 +252,24 @@ export default function ProductForm() {
             <Controller
               name="image"
               control={form.control}
-              render={({ field: { onChange, value, ...rest }, fieldState }) => {
-                return (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Upload Image</FieldLabel>
-                    <div className="relative">
-                      <Label
-                        htmlFor="file"
-                        className="rounded border h-48 flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors overflow-hidden relative"
-                      >
-                        {preview ? (
-                          <>
-                            <Image
-                              src={preview}
-                              alt="Preview"
-                              fill
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <span className="text-white text-sm">Click to change</span>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="flex flex-col items-center gap-2 text-gray-400">
-                            <FileImage className="size-8" />
-                            <span className="text-sm">Click to upload</span>
-                          </div>
-                        )}
-                      </Label>
-                    </div>
-
-                    <Input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      {...rest}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          onChange(file);
-                          e.target.value = "";
-                        }
-                      }}
-                      id="file"
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                    <FieldDescription>
-                      {value instanceof File
-                        ? value.name
-                        : "Only image files are accepted. Click to upload."}
-                    </FieldDescription>
-                  </Field>
-                );
-              }}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="product-image">Photo</FieldLabel>
+                  <ImageUpload
+                    id="product-image"
+                    file={field.value}
+                    existingUrl={currentRow ? imageUrl(currentRow.image) : null}
+                    crop={crop}
+                    onFileChange={field.onChange}
+                    onCropChange={setCrop}
+                    invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  <FieldDescription>
+                    JPG, PNG or WebP, up to 15 MB. Saved as a square.
+                  </FieldDescription>
+                </Field>
+              )}
             />
 
             <Controller
