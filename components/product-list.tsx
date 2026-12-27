@@ -42,7 +42,7 @@ export default function ProductList({ data }: ProductListProps) {
   return (
     <div className="grid w-full gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
       {data.map((item, index) => (
-        <ProductCard key={item.id} product={item} eager={index < 3} />
+        <ProductCard key={item.id} product={item} eager={index < 3} headingLevel={2} />
       ))}
     </div>
   );

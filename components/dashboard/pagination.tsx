@@ -51,7 +51,7 @@ export default function PagePagination({ currentPage, totalPages, baseUrl }: Pag
           <PaginationItem>
             {isFirstPage ? (
               <span
-                className="inline-flex items-center justify-center h-10 px-4 text-sm font-medium text-gray-400 cursor-not-allowed opacity-50"
+                className="inline-flex items-center justify-center h-10 px-4 text-sm font-medium text-muted-foreground cursor-not-allowed"
                 aria-label="Previous page (disabled)"
               >
                 Previous
@@ -88,7 +88,7 @@ export default function PagePagination({ currentPage, totalPages, baseUrl }: Pag
           <PaginationItem>
             {isLastPage ? (
               <span
-                className="inline-flex items-center justify-center h-10 px-4 text-sm font-medium text-gray-400 cursor-not-allowed opacity-50"
+                className="inline-flex items-center justify-center h-10 px-4 text-sm font-medium text-muted-foreground cursor-not-allowed"
                 aria-label="Next page (disabled)"
               >
                 Next

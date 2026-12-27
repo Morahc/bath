@@ -1,15 +1,10 @@
 "use client";
-import * as Sentry from "@sentry/nextjs";
+
 import NextError from "next/error";
-import { useEffect } from "react";
-export default function GlobalError({
-  error,
-}: {
-  error: Error & { digest?: string };
-}) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
+
+// Errors thrown while rendering on the server are reported to Sentry by
+// onRequestError in instrumentation.ts. The browser doesn't load Sentry.
+export default function GlobalError() {
   return (
     <html>
       <body>
